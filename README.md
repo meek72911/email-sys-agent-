@@ -1,5 +1,7 @@
 # Relay
 
+**30-second version.** Support-ops workspace: sourced drafts, an explicit approval, one idempotent sandbox ticket, and an audit trail. Next.js and Supabase with RLS. Tests and CI run on synthetic data. Hosted verification is still open. Do not use real customer data.
+
 [![Relay checks](https://github.com/meek72911/email-sys-agent-/actions/workflows/checks.yml/badge.svg)](https://github.com/meek72911/email-sys-agent-/actions/workflows/checks.yml)
 
 Relay is a customer-operations workspace for reviewing inbound requests with sourced drafts, explicit approvals, an idempotent sandbox ticket, and an audit trail. This is a portfolio build with synthetic data; hosted verification is pending and it must not be used with real customer data. The old local prototype is in the parent directory.
