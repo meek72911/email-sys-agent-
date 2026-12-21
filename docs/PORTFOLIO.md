@@ -6,7 +6,7 @@ Relay is a synthetic customer-operations workspace that turns an inbound request
 
 **Repo:** https://github.com/meek72911/email-sys-agent-  
 **License:** MIT  
-**Demo:** pending hosted verification; see `docs/HOSTED_VERIFICATION.md`.
+**Demo:** run `npm run demo` after `npm ci` in a clean checkout. Hosted verification is pending; see `docs/HOSTED_VERIFICATION.md`.
 
 ## The problem
 
@@ -16,7 +16,7 @@ Relay makes that middle visible:
 
 - the customer message is untrusted data;
 - extracted claims are labeled unverified;
-- drafts are withheld when evidence is missing;
+- the live suggestion path requires evidence. The local demo pairs a handwritten example with a versioned passage. Manual drafts can be unsourced.
 - approval applies to exact text and the current knowledge revision;
 - status changes require an explicit from/to approval;
 - execution is idempotent and audited;
@@ -60,6 +60,8 @@ Local checks that passed on 14–16 Nov 2026:
 | `npm run test:bundle` | Existing-project and fresh-project bundles passed local checks |
 | `npm run lint` | Exit 0 |
 | `npm run build` | Exit 0 |
+| `npm run test:demo:db` | Local PGlite with simulated identities, approval rollback, retry, audit and workspace isolation |
+| `npm run test:demo` | Next and Chromium with simulated sign-in, versioned source, separate approvals, demo-only ticket, retry and Activity |
 | `npm run test:e2e:mock` | Sign-in, search, draft, rejection, proposal, approval, execution, audit, intake, deletion, knowledge, mobile overflow passed |
 | `npm run eval:baseline` | 47/50 exact issue categories; 11/12 multi-issue exact |
 | `npm run eval:retrieval` | 46/46 cases include all labeled evidence in the top three results |

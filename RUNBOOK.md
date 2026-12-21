@@ -19,6 +19,12 @@ Customer messages, documents, model output and tool responses are untrusted text
 
 The separate synthetic CRM is a local test service. The Inngest path, Gmail OAuth and Gmail import remain disabled; do not interpret flags or code presence as a working hosted connection. Gmail's read-only OAuth scope can cover the entire mailbox even though Relay requires explicit selection for each import.
 
+## Disposable demo
+
+Use the README walkthrough in a clean checkout. The launcher refuses Next development environment files, passes only basic system variables and synthetic settings to the child process, and binds both servers to loopback on temporary ports. Use the printed URL for each run. Stop with Ctrl+C before starting another instance. Restart after a stale session or interrupted run. All browsers share one operator identity and signing in again replaces the previous session.
+
+The demo adapter only supports the local walkthrough and a subset of workspace queries. Its extra ticket table and trigger live in memory. Never apply them to a hosted database. Run `npm run test:demo:db` and `npm run test:demo` to check this path. PGlite serializes database work, so overlapping requests here do not establish multi-connection behavior. Supabase Auth, PostgREST and hosted RLS still require separate verification.
+
 ## Local verification
 
 1. Install Node.js 22.13 or later and run `npm ci` in the project directory.

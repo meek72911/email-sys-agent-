@@ -2247,3 +2247,86 @@ label {
     transition: none;
   }
 }
+
+/* Navigation and receipts for the local walkthrough. */
+.guided :is(#inbox, #ticket, #reply, #evidence-panel, #sandbox-result) { scroll-margin-top: 82px; }
+.demo-intro {
+  margin: 18px 18px 0;
+  padding: 12px 14px;
+  color: var(--forest-deep);
+  background: var(--forest-soft);
+  border-left: 3px solid var(--forest);
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+}
+.demo-intro p { margin: 3px 0 0; }
+.return-inbox { display: none; }
+.guided .detail-top { margin-bottom: 0; border-bottom: 0; padding-bottom: 14px; }
+.review-steps {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--paper-deep);
+}
+.review-steps a {
+  flex: 1;
+  text-align: center;
+  padding: 10px 2px;
+  color: var(--forest-deep);
+  font-weight: 650;
+  font-size: 13px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+.review-steps a:hover { text-decoration: underline; }
+.review-steps [aria-current] { color: white; background: var(--forest); }
+.guided .panel-card { padding: 18px; }
+.guided .card-head { margin-bottom: 12px; }
+.guided .detail-main { gap: 12px; }
+.guided .evidence-card :is(strong, p, a) { font-size: 14px; }
+.guided .evidence-card p:last-child { font-size: 12px; }
+.guided .evidence-card a, .ticket-receipt a { padding: 7px 0; font-weight: 650; }
+.optional-tools summary {
+  cursor: pointer;
+  color: var(--forest);
+  padding: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.optional-tools .evidence-search { margin-top: 6px; }
+.guided .review-line, .guided .sandbox-note { font-size: 13px; }
+.guided .action-head strong { font-size: 16px; }
+.ticket-receipt {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #b4cbb8;
+  border-left: 4px solid var(--forest);
+  border-radius: 9px;
+  background: var(--forest-soft);
+  color: var(--forest-deep);
+}
+.ticket-receipt p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.ticket-receipt .ticket-status { font-family: var(--font-mono); color: var(--ink); }
+.ticket-receipt a { justify-self: start; font-size: 14px; }
+.guided .review-context { margin: 0 0 14px; font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 980px) {
+  .guided .keyboard-hint { display: none; }
+  .return-inbox { display: block; float: right; font-size: 13px; font-weight: 650; padding: 0 0 12px 8px; }
+  .guided .detail-top h2 { clear: both; }
+  .guided .inbox-list { padding-top: 12px; }
+}
+@media (max-width: 720px) {
+  .guided :is(#inbox, #case-detail, #ticket, #reply, #evidence-panel, #sandbox-result) { scroll-margin-top: 104px; }
+  .demo-intro { margin: 12px 14px 0; }
+  .guided .panel-card { padding: 14px; }
+  .guided .review-steps a { font-size: 12px; padding: 12px 0; }
+  .guided :is(button, select, input, .button) { min-height: 44px; }
+  .guided :is(input, select, textarea) { font-size: 16px; }
+  .guided .case-preview { font-size: 13px; }
+  .guided .case-subject { font-size: 14px; }
+  .guided .inbox-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .guided .inbox-actions a { flex: 1 1 auto; padding-inline: 8px; }
+}

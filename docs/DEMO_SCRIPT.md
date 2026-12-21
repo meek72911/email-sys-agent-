@@ -4,7 +4,17 @@
 
 **Hard rule:** only demonstrate features that are verified in the environment you are recording. If the hosted project is not yet migrated, record the local synthetic demo and say so. Do not describe Gmail, Inngest, the external CRM, or live AI as working unless the specific check has passed.
 
-## Pre-flight
+## Local walkthrough · about two minutes
+
+Start with `npm ci` and `npm run demo` in a clean checkout. Open the printed login link. Use the following sequence for a local recording. The longer hosted scenario below has separate prerequisites.
+
+1. **Open synthetic demo**. Explain that sign-in is simulated and the database is disposable.
+2. Open **Mira Chen** and compare the two transaction dates requested in the draft with the **Duplicate charges** passage. Click **Open source**, then return. Explain that the saved example is handwritten.
+3. **Approve saved draft**, then **Review change**. Describe the move from open to pending while the customer collects the dates. **Approve exact change** leaves execution up to the operator.
+4. **Create sandbox ticket**. Read its ID, **Retry same action**, and compare the ID. **View audit trail** shows the creation and status update once each. No email has left the app.
+5. Stop with Ctrl+C. Restart for a new take.
+
+## Hosted pre-flight
 
 - [ ] Hosted Supabase has passed `docs/HOSTED_VERIFICATION.md`.
 - [ ] The shared demo account exists and the workspace has been reset.
@@ -68,7 +78,7 @@ Keep captions short and literal:
 
 If the hosted deployment is unavailable on recording day:
 
-1. Record the local mock workflow with `npm run test:e2e:mock` and `RELAY_KEEP_TEST_SCREENSHOTS=1`.
+1. Follow the local walkthrough above. For screenshots set `RELAY_PROOF_DIR` and run `npm run test:demo`.
 2. State clearly: “This is the local synthetic build; hosted verification is pending.”
 3. Keep the recording under three minutes and label it a prototype walkthrough, not a live product demo.
 

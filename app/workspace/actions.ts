@@ -13,9 +13,10 @@ async function clientForUser() {
   if (!user) redirect('/login');
   return client;
 }
-function back(caseId: string, error?: string): never {
+function back(caseId: string, error?: string, section = 'case-detail'): never {
   revalidatePath('/workspace');
-  redirect('/workspace?case=' + encodeURIComponent(caseId) + (error ? '&error=' + encodeURIComponent(error) : ''));
+  const anchor = process.env.RELAY_LOCAL_DEMO === 'true' ? '#' + (error ? 'case-detail' : section) : '';
+  redirect('/workspace?case=' + encodeURIComponent(caseId) + (error ? '&error=' + encodeURIComponent(error) : '') + anchor);
 }
 export async function createWorkspace() {
   const client = await clientForUser();
@@ -28,12 +29,12 @@ export async function saveDraft(form: FormData) {
   const caseId=String(form.get('caseId') ?? ''); const draft=String(form.get('draft') ?? '');
   const client=await clientForUser();
   const {error}=await client.rpc('relay_save_draft',{p_case:caseId,p_draft:draft});
-  back(caseId,error ? 'Could not save draft. Check your role and database setup.' : undefined);
+  back(caseId,error ? 'Could not save draft. Check your role and database setup.' : undefined, 'reply');
 }
 async function reviewSavedDraft(form:FormData,decision:'approved'|'rejected') {
   const caseId=String(form.get('caseId') ?? ''); const client=await clientForUser();
   const {error}=await client.rpc('relay_review_draft',{p_case:caseId,p_draft:String(form.get('draft') ?? ''),p_decision:decision});
-  back(caseId,error ? 'Draft review failed. Save your current changes first and check your access.' : undefined);
+  back(caseId,error ? 'Draft review failed. Save your current changes first and check your access.' : undefined, decision === 'approved' ? 'ticket' : 'reply');
 }
 export async function approveDraft(form:FormData){return reviewSavedDraft(form,'approved');}
 export async function rejectDraft(form:FormData){return reviewSavedDraft(form,'rejected');}
@@ -56,12 +57,12 @@ export async function propose(form: FormData) {
   const caseId=String(form.get('caseId') ?? ''); const status=String(form.get('status') ?? '');
   const client=await clientForUser();
   const {error}=await client.rpc('relay_propose_status',{p_case:caseId,p_status:status});
-  back(caseId,error ? 'Could not propose this change. Check the current status and your role.' : undefined);
+  back(caseId,error ? 'Could not propose this change. Check the current status and your role.' : undefined, 'ticket');
 }
 export async function approve(form: FormData) {
   const caseId=String(form.get('caseId') ?? ''); const client=await clientForUser();
   const {error}=await client.rpc('relay_approve_status',{p_action:String(form.get('actionId') ?? ''),p_from:String(form.get('from') ?? ''),p_to:String(form.get('to') ?? '')});
-  back(caseId,error ? 'Approval failed. The action or ticket may have changed.' : undefined);
+  back(caseId,error ? 'Approval failed. The action or ticket may have changed.' : undefined, 'ticket');
 }
 export async function reject(form: FormData) {
   const caseId=String(form.get('caseId') ?? ''); const client=await clientForUser();
@@ -72,6 +73,13 @@ export async function execute(form: FormData) {
   const caseId=String(form.get('caseId') ?? ''); const client=await clientForUser();
   let failed = false;
   try { await callSandboxMcp(createDatabaseCrm(client),'update_ticket_status',{actionId:String(form.get('actionId') ?? '')}); } catch { failed=true; }
+  if (!failed && process.env.RELAY_LOCAL_DEMO === 'true') {
+    revalidatePath('/workspace');
+    revalidatePath('/activity');
+    const params = new URLSearchParams({ case: caseId, confirmed: String(form.get('actionId')) });
+    if (form.get('retry') === 'yes') params.set('retry', 'yes');
+    redirect('/workspace?' + params + '#sandbox-result');
+  }
   back(caseId,failed ? 'Execution failed. No success has been reported; review the action and current status.' : undefined);
 }
 

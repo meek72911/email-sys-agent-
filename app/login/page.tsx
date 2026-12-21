@@ -9,7 +9,7 @@ const points = [
   {
     number: '01',
     title: 'Evidence before prose.',
-    body: 'A draft is withheld when an issue has no source. Policy passages carry their section and version.',
+    body: 'Policy passages show their section and version. Review the source before approving a reply.',
   },
   {
     number: '02',
@@ -19,13 +19,14 @@ const points = [
   {
     number: '03',
     title: 'No email leaves Relay.',
-    body: 'An approved reply is copied into your mail client. Gmail access is read-only and off by default.',
+    body: 'You can copy an approved reply to the clipboard. Gmail access is read-only and off by default.',
   },
 ];
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const configured = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  const local = process.env.RELAY_LOCAL_DEMO === 'true';
   const demo = configured && demoLoginEnabled();
 
   return (
@@ -38,7 +39,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 
         <div className="auth-thesis">
           <p className="page-kicker">Customer operations</p>
-          <p className="auth-statement">Every reply gets a source. Every change gets a reviewer.</p>
+          <p className="auth-statement">Check the source. Review the reply. Approve the change.</p>
           <p className="auth-intro">
             Relay holds the request, the evidence, the draft and the ticket change in one place,
             so the next person can see why a decision was made.
@@ -77,7 +78,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               </p>
             )
             : (
-              <form action={login} className="auth-form">
+              local ? null : <form action={login} className="auth-form">
                 <label>
                   Email
                   <input name="email" type="email" required autoComplete="username" />
@@ -99,13 +100,15 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 
           {demo && (
             <div className="auth-demo">
-              <div className="auth-divider"><span>or</span></div>
+              {!local && <div className="auth-divider"><span>or</span></div>}
               <h2>Try the synthetic demo</h2>
               <p>
-                Open a shared workspace filled with synthetic requests. Changes are visible to
-                other visitors and reset nightly.
+                {local
+                  ? 'Local session with simulated sign-in. Restart the demo to reset your changes.'
+                  : 'Open a shared workspace filled with synthetic requests. Changes are visible to other visitors and reset nightly.'}
               </p>
               <p className="auth-warning">Do not enter real customer data.</p>
+              {error === 'demo' && local && <p role="alert">Demo sign-in failed. Restart the demo.</p>}
               <form action={demoLogin}>
                 <button className="secondary">Open synthetic demo</button>
               </form>

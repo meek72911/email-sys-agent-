@@ -4,9 +4,30 @@
 
 [![Relay checks](https://github.com/meek72911/email-sys-agent-/actions/workflows/checks.yml/badge.svg)](https://github.com/meek72911/email-sys-agent-/actions/workflows/checks.yml)
 
-Relay is a customer-operations workspace for reviewing inbound requests with sourced drafts, explicit approvals, an idempotent sandbox ticket, and an audit trail. This is a portfolio build with synthetic data; hosted verification is pending and it must not be used with real customer data. The old local prototype is in the parent directory.
+Relay is a customer-operations workspace for reviewing inbound requests with sourced drafts, explicit approvals, a retry-safe sandbox ticket, and an audit trail. Hosted verification is pending. Use synthetic data only.
 
-## Local setup
+## Run the local portfolio demo
+
+Use Node.js 22.13+ and a clean checkout with no local environment files. Stop any Next dev server running in this checkout. No account, API key, Docker or database setup is needed.
+
+```sh
+npm ci
+npm run demo
+```
+
+On the first run, wait for the launcher to print the login link. Next.js compiles pages as you open them.
+
+1. Open the printed loopback URL ending in `/login`. Choose **Open synthetic demo**.
+2. Open **Mira Chen · Duplicate charge**. Check the handwritten draft against **Duplicate charges**, Billing, version 1. **Open source** jumps to the passage. Use Back to return. Saving different text removes the example citation and resets approval. On a phone, use the Evidence, Draft and Ticket links to jump between sections.
+3. Click **Approve saved draft**. Keep Pending selected, click **Review change**, check open → pending and click **Approve exact change**.
+4. Click **Create sandbox ticket**. Note the ticket ID, click **Retry same action** and check that the ID stays the same. **View audit trail** shows one creation and one status update for the case. Choose **Open case** to see the same receipt again.
+5. Press Ctrl+C to discard the database. Run `npm run demo` again for a fresh session.
+
+This single-user demo runs Next on loopback against a minimal local HTTP adapter. Sign-in and the Supabase API are simulated. PGlite executes the repository migrations, role policies and approval procedures. A **demo-only** trigger requires an approved draft and creates one ticket per case in the status transaction. The regular Supabase workflow updates a case status and does not install this extra table or trigger. No live AI, mailbox, worker or external CRM is needed. Use synthetic data only.
+
+`npm run test:demo:db` checks approval failures, rollback, repeated execution and isolation between two simulated identities. For browser verification, install Chromium with `npx playwright install chromium` or set `BROWSER_EXECUTABLE` to a Chromium binary, then run `npm run test:demo`. Set `RELAY_PROOF_DIR` to a directory to keep three screenshots. The independent array-backed smoke test is described below.
+
+## Optional Supabase setup
 
 Use Node.js 22.13 or later for the app and the separate local sandbox. Copy `.env.example` to `.env.local`, and add the Supabase project URL and publishable key. Create a test user in Supabase Auth. Do not commit `.env.local` or share secret keys. Run `npm install`, `npm run dev`, and sign in.
 

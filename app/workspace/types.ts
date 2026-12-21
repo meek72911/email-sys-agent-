@@ -1,4 +1,6 @@
 export type CaseRecord = {
+  demo_source?: EvidenceRow | null;
+  demo_ticket?: { id: string; action_id: string; status: string } | null;
   id: string;
   customer: string;
   subject: string;

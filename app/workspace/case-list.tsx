@@ -1,5 +1,6 @@
 "use client";
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type CaseItem = {
@@ -108,7 +109,8 @@ export default function CaseList({
       <div className="case-list" ref={listRef} aria-label="Customer requests">
         {filtered.length
           ? filtered.map(item => (
-            <a
+            <Link
+              prefetch={false}
               key={item.id}
               href={'/workspace?case=' + encodeURIComponent(item.id) + '#case-detail'}
               data-case={item.id}
@@ -122,7 +124,7 @@ export default function CaseList({
               </span>
               <span className="case-subject">{item.subject}</span>
               <span className="case-preview">{item.message}</span>
-            </a>
+            </Link>
           ))
           : <p className="empty-state">No matching requests.</p>}
       </div>

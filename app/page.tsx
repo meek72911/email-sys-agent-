@@ -84,7 +84,7 @@ const guardrails = [
 const limits = [
   {
     title: 'It does not send email.',
-    body: 'An approved draft is copied into your mail client. Gmail access is read-only and disabled unless an owner completes the connection and access review.',
+    body: 'You can copy an approved draft to the clipboard. Gmail access is read-only and disabled unless an owner completes the connection and access review.',
   },
   {
     title: 'It does not write to a production CRM.',
@@ -166,6 +166,7 @@ function ProductPreview() {
 
 export default function Home() {
   const demo = demoLoginEnabled();
+  const local = process.env.RELAY_LOCAL_DEMO === 'true';
   const primaryLabel = demo ? 'Open the synthetic demo' : 'Sign in to Relay';
 
   return (
@@ -202,7 +203,7 @@ export default function Home() {
             </div>
             <p className={styles.footnote}>
               No email is sent. The ticket sandbox is local.
-              {demo ? ' The shared demo resets nightly.' : ''}
+              {local ? ' Restart to reset the local demo.' : demo ? ' The shared demo resets nightly.' : ''}
             </p>
           </div>
           <div className={styles.heroArt}>
@@ -294,8 +295,8 @@ export default function Home() {
             <p className={styles.kicker}>The demo</p>
             <h2>Open a synthetic case. Follow it to the record.</h2>
             <p>
-              The shared workspace contains fifty synthetic requests.
-              {demo ? ' Changes are visible to other visitors and reset nightly.' : ' Access is controlled by the server-side demo configuration.'}
+              The workspace starts with fifty synthetic requests.
+              {local ? ' Sign-in is simulated. Restart to reset.' : demo ? ' Changes are visible to other visitors and reset nightly.' : ' Access is controlled by the server-side demo configuration.'}
             </p>
           </div>
           <div className={styles.closeActions}>

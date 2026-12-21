@@ -17,10 +17,11 @@ const CASE_FIELDS = 'id, customer, subject, message, created_at, ticket_status, 
 export default async function Workspace({
   searchParams,
 }: {
-  searchParams: Promise<{ case?: string; error?: string; evidence?: string; deleted?: string }>;
+  searchParams: Promise<{ case?: string; error?: string; evidence?: string; deleted?: string; confirmed?: string; retry?: string }>;
 }) {
   await connection();
   const { client, user } = await requireUser();
+  const local = process.env.RELAY_LOCAL_DEMO === 'true';
   const demoWorkspace = isDemoEmail(user.email);
 
   const { data: membership, error: membershipError } = await client
@@ -86,15 +87,22 @@ export default async function Workspace({
   return (
     <div className="app-frame">
       <AppHeader current="/workspace" email={user.email} demo={demoWorkspace} />
-      <main className="workspace" id="main">
-        <aside className="workspace-inbox" aria-label="Inbox">
+      <main className={local ? 'workspace guided' : 'workspace'} id="main">
+        <aside id="inbox" className="workspace-inbox" aria-label="Inbox">
+          {demoWorkspace && local && (
+            <div className="demo-intro">
+              <strong>Local demo · simulated sign-in</strong>
+              <p>Start with Mira Chen. Use synthetic data only. Restart the demo to reset.</p>
+            </div>
+          )}
           <CaseList cases={cases} selectedId={selected?.id} canWrite={canWrite} />
         </aside>
 
         <section className="case-detail" id="case-detail" aria-label="Case detail">
-          {demoWorkspace && (
+          {demoWorkspace && !local && (
             <p className="notice notice-demo" role="status">
-              <strong>Synthetic demo workspace:</strong> changes are shared with other visitors and reset nightly. Do not enter real customer data.
+              <strong>Synthetic demo workspace:</strong> changes are shared with other visitors and reset nightly.
+              {' '}Do not enter real customer data.
             </p>
           )}
           {params.deleted === 'request' && <p className="notice" role="status">Request deleted.</p>}
@@ -125,6 +133,7 @@ export default async function Workspace({
               : selected
                 ? (
                   <CaseDetail
+                    key={selected.id}
                     caseRecord={selected}
                     actions={actions}
                     events={events}
@@ -138,6 +147,8 @@ export default async function Workspace({
                     membershipError={!!membershipError}
                     role={membership?.role ?? null}
                     error={params.error}
+                    confirmed={params.confirmed}
+                    retried={params.retry === 'yes'}
                   />
                 )
                 : null}

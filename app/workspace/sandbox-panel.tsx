@@ -8,11 +8,14 @@ import {
   reject,
   retryExecution,
 } from './actions';
-import type { ActionRow, ExternalRow, JobRow } from './types';
+import type { ActionRow, CaseRecord, ExternalRow, JobRow } from './types';
 
 export default function SandboxPanel({
   caseId,
   sourceKind,
+  local,
+  ticket,
+  draftApproved,
   actions,
   jobs,
   external,
@@ -20,6 +23,9 @@ export default function SandboxPanel({
 }: {
   caseId: string;
   sourceKind: string;
+  local: boolean;
+  ticket: CaseRecord['demo_ticket'];
+  draftApproved: boolean;
   actions: ActionRow[];
   jobs: JobRow[];
   external: ExternalRow[];
@@ -31,7 +37,7 @@ export default function SandboxPanel({
         <div className="action" key={action.id}>
           <div className="action-head">
             <div>
-              <span className="action-ticket">Ticket {caseId.slice(0, 8)}</span>
+              <span className="action-ticket">{local ? 'Case' : 'Ticket'} {caseId.slice(0, 8)}</span>
               <strong>{action.from_status} → {action.to_status}</strong>
             </div>
             <span className="state-chip">{action.state.replaceAll('_', ' ')}</span>
@@ -107,7 +113,7 @@ export default function SandboxPanel({
           ))}
 
           {canWrite
-            && sourceKind === 'synthetic'
+            && !local && sourceKind === 'synthetic'
             && action.state === 'approved'
             && !external.some(dispatch => dispatch.id === action.id) && (
               <form action={queueExternalSandbox}>
@@ -117,18 +123,27 @@ export default function SandboxPanel({
               </form>
             )}
 
-          {canWrite && action.state === 'approved' && !external.some(dispatch => dispatch.id === action.id) && (
+          {canWrite && local && ticket?.action_id === action.id && action.state === 'succeeded' && (
+            <form action={execute}>
+              <input type="hidden" name="caseId" value={caseId} />
+              <input type="hidden" name="actionId" value={action.id} />
+              <input type="hidden" name="retry" value="yes" />
+              <button className="secondary">Retry same action</button>
+            </form>
+          )}
+
+          {canWrite && (!local || draftApproved) && action.state === 'approved' && !external.some(dispatch => dispatch.id === action.id) && (
             <div className="button-row">
               <form action={execute}>
                 <input type="hidden" name="caseId" value={caseId} />
                 <input type="hidden" name="actionId" value={action.id} />
-                <button>Execute sandbox change now</button>
+                <button>{local && !ticket ? 'Create sandbox ticket' : 'Execute sandbox change now'}</button>
               </form>
-              <form action={enqueueExecution}>
+              {!local && <form action={enqueueExecution}>
                 <input type="hidden" name="caseId" value={caseId} />
                 <input type="hidden" name="actionId" value={action.id} />
                 <button className="secondary">Queue background execution</button>
-              </form>
+              </form>}
             </div>
           )}
         </div>

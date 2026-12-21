@@ -4,6 +4,20 @@ import SandboxPanel from './sandbox-panel';
 import { approveDraft, deleteRequest, propose, rejectDraft, saveDraft } from './actions';
 import type { ActionRow, CaseRecord, EventRow, EvidenceRow, ExternalRow, JobRow } from './types';
 
+function OptionalTools({ collapse, label, children }: {
+  collapse: boolean;
+  label: string;
+  children: React.ReactNode;
+}) {
+  if (!collapse) return children;
+  return (
+    <details className="optional-tools">
+      <summary>{label}</summary>
+      {children}
+    </details>
+  );
+}
+
 function sourceLabel(sourceKind: string) {
   if (sourceKind === 'gmail') return 'Gmail import';
   if (sourceKind === 'manual') return 'Manual request';
@@ -39,6 +53,8 @@ export default function CaseDetail({
   membershipError,
   role,
   error,
+  confirmed,
+  retried,
 }: {
   caseRecord: CaseRecord;
   actions: ActionRow[];
@@ -53,7 +69,12 @@ export default function CaseDetail({
   membershipError: boolean;
   role: string | null;
   error?: string;
+  confirmed?: string;
+  retried: boolean;
 }) {
+  const local = process.env.RELAY_LOCAL_DEMO === 'true';
+  const source = local && selected.demo_source;
+  const ticket = local && selected.demo_ticket;
   const organization = Array.isArray(selected.organizations) ? selected.organizations[0] : selected.organizations;
   const knowledgeRevision = typeof organization?.knowledge_revision === 'number' ? organization.knowledge_revision : null;
   const reviewStale = selected.draft_review_state !== 'unreviewed'
@@ -77,10 +98,12 @@ export default function CaseDetail({
     && selected.draft_review_state === 'approved'
     && knowledgeRevision !== null
     && selected.draft_review_revision === knowledgeRevision;
+  const pending = actions.some(item => ['needs_approval', 'approved'].includes(item.state));
   const configured = !!(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL);
 
   return (
     <>
+      {local && <a className="return-inbox" href="#inbox">↑ Inbox</a>}
       <header className="detail-top">
         <p className="detail-kicker">
           Case review <span aria-hidden="true">·</span> {sourceLabel(selected.source_kind)}
@@ -89,12 +112,19 @@ export default function CaseDetail({
         <p className="detail-meta">
           {selected.customer}
           <span aria-hidden="true">·</span>
-          Ticket {selected.id.slice(0, 8)}
+          {local ? 'Case' : 'Ticket'} {selected.id.slice(0, 8)}
           <span aria-hidden="true">·</span>
           <span className="status-chip">{selected.ticket_status}</span>
         </p>
       </header>
 
+      {local && (
+        <nav className="review-steps" aria-label="Review progress">
+          <a href="#evidence-panel">1 Evidence</a>
+          <a href="#reply" aria-current={!canCopy ? 'step' : undefined}>{canCopy ? '✓ Approved' : '2 Draft'}</a>
+          <a href="#ticket" aria-current={canCopy ? 'step' : undefined}>{ticket && !pending ? '✓ Receipt' : '3 Ticket'}</a>
+        </nav>
+      )}
       {error && <p className="notice notice-error" role="alert">{error}</p>}
 
       {!canWrite && (
@@ -122,50 +152,61 @@ export default function CaseDetail({
             <p className="message-quote">{selected.message}</p>
           </article>
 
-          <article className="panel-card">
+          <article className="panel-card" id="evidence-panel">
             <header className="card-head">
               <span className="card-index">02</span>
-              <h3>Issue analysis and evidence</h3>
+              <h3>{local ? 'Policy evidence' : 'Issue analysis and evidence'}</h3>
             </header>
-            <Analysis
+            {source && (
+              <div className="evidence-card">
+                <strong>{source.title}</strong>
+                <p>{source.section} · Version {source.version}</p>
+                <p>{source.content}</p>
+                <a href={'/knowledge#document-' + encodeURIComponent(source.id)}>Open source</a>
+                <p>Linked to the handwritten draft. Saving edits removes the link.</p>
+              </div>
+            )}
+            {!local && <Analysis
               key={selected.id}
               caseId={selected.id}
               configured={configured}
               canAnalyze={canWrite}
-            />
+            />}
 
-            <div className="evidence-search">
-              <div className="subsection-head">
-                <h4>Workspace evidence</h4>
-                <p>Search policy passages and review relevance yourself.</p>
-              </div>
-              <form method="get" className="field-form">
-                <input type="hidden" name="case" value={selected.id} />
-                <label htmlFor="evidence">Search knowledge</label>
-                <div className="field-row">
-                  <input id="evidence" name="evidence" maxLength={200} defaultValue={evidenceQuery} />
-                  <button>Find passages</button>
+            <OptionalTools collapse={!!source && !evidenceQuery} label="Search other policies">
+              <div className="evidence-search">
+                <div className="subsection-head">
+                  <h4>Workspace evidence</h4>
+                  <p>Search policy passages and review relevance yourself.</p>
                 </div>
-              </form>
+                <form method="get" className="field-form">
+                  <input type="hidden" name="case" value={selected.id} />
+                  <label htmlFor="evidence">Search knowledge</label>
+                  <div className="field-row">
+                    <input id="evidence" name="evidence" maxLength={200} defaultValue={evidenceQuery} />
+                    <button>Find passages</button>
+                  </div>
+                </form>
 
-              {evidenceError
-                ? <p role="alert">Evidence search is unavailable. Check the knowledge migration.</p>
-                : evidenceQuery
-                  ? evidence.length
-                    ? evidence.map(item => (
-                      <div className="evidence-card" key={item.id}>
-                        <strong>{item.title}</strong>
-                        <p>{item.section} · Version {item.version}</p>
-                        <p>{item.content}</p>
-                        <a href={'/knowledge#document-' + encodeURIComponent(item.id)}>Open source</a>
-                      </div>
-                    ))
-                    : <p>No matching passages. Human investigation is required.</p>
-                  : null}
-            </div>
+                {evidenceError
+                  ? <p role="alert">Evidence search is unavailable. Check the knowledge migration.</p>
+                  : evidenceQuery
+                    ? evidence.length
+                      ? evidence.map(item => (
+                        <div className="evidence-card" key={item.id}>
+                          <strong>{item.title}</strong>
+                          <p>{item.section} · Version {item.version}</p>
+                          <p>{item.content}</p>
+                          <a href={'/knowledge#document-' + encodeURIComponent(item.id)}>Open source</a>
+                        </div>
+                      ))
+                      : <p>No matching passages. Human investigation is required.</p>
+                    : null}
+              </div>
+            </OptionalTools>
           </article>
 
-          <article className="panel-card">
+          <article className="panel-card" id="reply">
             <header className="card-head">
               <span className="card-index">03</span>
               <h3>Reply draft</h3>
@@ -177,17 +218,17 @@ export default function CaseDetail({
                 key={selected.id}
                 id="draft"
                 name="draft"
-                rows={6}
+                rows={source ? 4 : 6}
                 maxLength={5000}
                 defaultValue={selected.draft}
                 readOnly={!canWrite}
               />
               {canWrite && (
                 <div className="button-row">
-                  <button>Save draft</button>
+                  <button className={local && selected.draft.trim() ? 'secondary' : undefined}>Save draft</button>
                   {selected.draft.trim() && (
                     <>
-                      <button formAction={approveDraft} className="secondary">Approve saved draft</button>
+                      <button formAction={approveDraft} className={local && !canCopy ? undefined : 'secondary'}>Approve saved draft</button>
                       <button formAction={rejectDraft} className="secondary">Reject saved draft</button>
                     </>
                   )}
@@ -205,34 +246,55 @@ export default function CaseDetail({
             )}
           </article>
 
-          <article className="panel-card">
+          <article className="panel-card" id="ticket">
             <header className="card-head">
               <span className="card-index">04</span>
               <h3>Sandbox ticket</h3>
             </header>
-            <p className="ticket-status">
-              Ticket {selected.id.slice(0, 8)} · Current status:
+            {local && (
+              <p className="review-context">
+                <strong>{selected.customer}</strong> · {selected.subject}
+                {canCopy && (!ticket || pending) && <><br />Draft approved. {pending ? 'Review the change below.' : 'Choose the next status.'}</>}
+              </p>
+            )}
+            {ticket && (
+              <div id="sandbox-result" role="status" className="ticket-receipt">
+                <strong>{retried && ticket.action_id === confirmed ? 'Retry confirmed the same ticket.' : 'Sandbox ticket confirmed'}</strong>
+                <p className="ticket-status">Sandbox ticket {ticket.id.slice(0, 8)}
+                  <span className="status-chip">{ticket.status}</span>
+                </p>
+                <p>Action {ticket.action_id.slice(0, 8)}</p>
+                <a href="/activity">View audit trail</a>
+              </div>
+            )}
+            {!ticket && <p className="ticket-status">
+              {local
+                ? 'No sandbox ticket yet · Case status'
+                : 'Ticket ' + selected.id.slice(0, 8) + ' · Current status'}
               <span className="status-chip">{selected.ticket_status}</span>
-            </p>
+            </p>}
 
-            {canWrite && (
-              <form action={propose} className="field-form propose-form">
-                <input type="hidden" name="caseId" value={selected.id} />
-                <label htmlFor="status">Propose status</label>
-                <div className="field-row">
-                  <select
-                    key={selected.id + selected.ticket_status}
-                    name="status"
-                    id="status"
-                    defaultValue={selected.ticket_status === 'pending' ? 'open' : 'pending'}
-                  >
-                    <option value="open">Open</option>
-                    <option value="pending">Pending</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                  <button>Review change</button>
-                </div>
-              </form>
+            {local && !canCopy && <p>Approve the saved draft to review a sandbox change.</p>}
+            {canWrite && (!local || (canCopy && !pending)) && (
+              <OptionalTools collapse={!!ticket} label="Propose another change">
+                <form action={propose} className="field-form propose-form">
+                  <input type="hidden" name="caseId" value={selected.id} />
+                  <label htmlFor="status">Propose status</label>
+                  <div className="field-row">
+                    <select
+                      key={selected.id + selected.ticket_status}
+                      name="status"
+                      id="status"
+                      defaultValue={selected.ticket_status === 'pending' ? 'open' : 'pending'}
+                    >
+                      <option value="open">Open</option>
+                      <option value="pending">Pending</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
+                    <button>Review change</button>
+                  </div>
+                </form>
+              </OptionalTools>
             )}
 
             <p className="sandbox-note">This sandbox update stays in Relay. No external CRM is connected.</p>
@@ -240,6 +302,9 @@ export default function CaseDetail({
             <SandboxPanel
               caseId={selected.id}
               sourceKind={selected.source_kind}
+              local={local}
+              ticket={ticket || null}
+              draftApproved={canCopy}
               actions={actions}
               jobs={jobs}
               external={external}
